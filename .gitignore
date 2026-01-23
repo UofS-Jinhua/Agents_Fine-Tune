@@ -1,0 +1,40 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.env
+.venv/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Models and Checkpoints
+*.gguf
+*.bin
+*.pt
+*.safetensors
+*.pth
+Training/checkpoints/
+Training/GGUF_MODEL/
+Training/outputs/
+
+# Unsloth Cache
+unsloth_compiled_cache/
+Training/unsloth_compiled_cache/
+
+# Datasets (optional, depends if you want to track data)
+# Datasets/*.jsonl
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+# Llama.cpp (if built locally)
+Training/llama.cpp/

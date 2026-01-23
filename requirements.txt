@@ -1,0 +1,19 @@
+--extra-index-url https://download.pytorch.org/whl/cu121
+# Data handling libraries
+pandas
+numpy
+datasets
+tqdm
+huggingface_hub
+# Core libraries
+# torch
+xformers
+transformers
+trl
+accelerate
+bitsandbytes
+
+# Unsloth (installing from git to ensure latest GPU kernels are present)
+unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git
+
+torchvision
