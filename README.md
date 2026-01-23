@@ -16,7 +16,8 @@ agent_train/
 │   ├── train_math.py       # Trains the math expert
 │   ├── train_physics.py    # Trains the physics expert
 │   ├── checkpoints/        # Saved LoRA adapters
-│   └── GGUF_MODEL/         # Exported GGUF models
+│   ├── GGUF_MODEL/         # Exported GGUF models
+│   └── outputs/            # Quantized q4_k_m GGUF models
 └── requirements.txt        # Python dependencies
 ```
 
