@@ -6,11 +6,18 @@ This project contains the training pipeline for a multi-agent system consisting 
 
 ```
 agent_train/
-├── Datasets/               # Training data in JSONL format
+├── Datasets/               # Training and Testing data
 │   ├── classifier_data.jsonl
 │   ├── math_data.jsonl
 │   ├── physics_data.jsonl
-│   └── general_data.jsonl
+│   ├── general_data.jsonl
+│   ├── get_datasets.py     # Script to generate training data
+│   └── Test_Datasets/      # Testing data and scripts
+│       ├── get_test_datasets.py # Script to generate test data
+│       ├── classifier_test.jsonl
+│       ├── math_test.jsonl
+│       ├── physics_test.jsonl
+│       └── general_test.jsonl
 ├── Training/               # Training scripts
 │   ├── train_classifier.py # Trains the router
 │   ├── train_math.py       # Trains the math expert
