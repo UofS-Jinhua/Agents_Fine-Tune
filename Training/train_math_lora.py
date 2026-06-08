@@ -15,7 +15,7 @@ MAX_SEQ_LENGTH = 4096
 DTYPE = None 
 LOAD_IN_4BIT = True 
 
-DATA_PATH = "../Datasets/math_data.jsonl"
+DATA_PATH = os.path.join(os.path.dirname(__file__), "../Datasets/math_data.jsonl")
 OUTPUT_DIR = "checkpoints/math"
 
 
@@ -96,6 +96,7 @@ def train():
             lr_scheduler_type = "linear",
             seed = 3407,
             output_dir = OUTPUT_DIR,
+            save_strategy = "no",
         ),
     )
 

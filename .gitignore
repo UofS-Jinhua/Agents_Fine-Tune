@@ -38,3 +38,10 @@ Training/unsloth_compiled_cache/
 
 # Llama.cpp (if built locally)
 Training/llama.cpp/
+
+# LORA Model
+LORA_MODEL/
+
+# checkpoints
+checkpoints/
+

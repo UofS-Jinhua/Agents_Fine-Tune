@@ -1,19 +1,25 @@
---extra-index-url https://download.pytorch.org/whl/cu121
+--extra-index-url https://download.pytorch.org/whl/cu124
+
+# Core dependencies (Compiled for CUDA 12.4 to support driver version 565.57.01)
+torch==2.6.0+cu124
+torchvision==0.21.0+cu124
+torchaudio==2.6.0+cu124
+xformers==0.0.29.post3
+torchao==0.17.0
+triton==3.2.0
+
 # Data handling libraries
 pandas
 numpy
 datasets
 tqdm
 huggingface_hub
+
 # Core libraries
-# torch
-xformers
 transformers
 trl
 accelerate
 bitsandbytes
 
-# Unsloth (installing from git to ensure latest GPU kernels are present)
+# Unsloth
 unsloth[colab-new] @ git+https://github.com/unslothai/unsloth.git
-
-torchvision
