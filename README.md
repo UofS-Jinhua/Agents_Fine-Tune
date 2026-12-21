@@ -1,93 +1,84 @@
-# Agent Training Project
+# Agents Fine-Tune (QLoRA Training & Dataset Pipeline)
 
-This project contains the training pipeline for a multi-agent system consisting of a routing Classifier and specialized Expert Agents (Math, Physics). The models are fine-tuned using [Unsloth](https://github.com/unslothai/unsloth) on the Qwen model family.
+> **Serving, Routing & Evaluation Repo:** https://github.com/UofS-Jinhua/multi-agent-system  
+> **Technical Report (PDF):** [A Local Multi-Agent LLM System: Specialist Routing, Memory Retrieval, CoT Distillation, and a Federated LoRA Roadmap](https://github.com/UofS-Jinhua/multi-agent-system/blob/main/paper/Multi_agent_system.pdf)
+
+Dataset preparation and 4-bit QLoRA fine-tuning pipeline (built with [Unsloth](https://github.com/unslothai/unsloth), `trl.SFTTrainer`, and PEFT) for our local-first multi-agent QA system. Covers a 4B domain classifier (`Qwen/Qwen3-4B-Instruct-2507`) and 8B domain specialists (`Qwen/Qwen3-8B` for Math and Physics), supporting both merged `Q4_K_M` GGUF export for `llama.cpp` and standalone PEFT LoRA adapter export.
 
 ## Project Structure
 
-```
-agent_train/
-├── Datasets/               # Training and Testing data
-│   ├── classifier_data.jsonl
-│   ├── math_data.jsonl
-│   ├── physics_data.jsonl
-│   ├── general_data.jsonl
-│   ├── get_datasets.py     # Script to generate training data
-│   └── Test_Datasets/      # Testing data and scripts
-│       ├── get_test_datasets.py # Script to generate test data
-│       ├── classifier_test.jsonl
-│       ├── math_test.jsonl
-│       ├── physics_test.jsonl
-│       └── general_test.jsonl
-├── Training/               # Training scripts
-│   ├── train_classifier.py # Trains the router
-│   ├── train_math.py       # Trains the math expert
-│   ├── train_physics.py    # Trains the physics expert
-│   ├── checkpoints/        # Saved LoRA adapters
-│   ├── GGUF_MODEL/         # Exported GGUF models
-│   └── outputs/            # Quantized q4_k_m GGUF models
-└── requirements.txt        # Python dependencies
+```text
+Agents_Fine-Tune/
+├── Datasets/                      # Training and test JSONL datasets + download scripts
+│   ├── get_datasets.py            # Fetches GSM8K (Math), CAMEL-AI (Physics), Alpaca (General)
+│   ├── get_datasets_classifier.py # Builds balanced 6,000-sample 3-class classifier set
+│   ├── classifier_data.jsonl      # 6,000 train examples (2,000 per domain)
+│   ├── math_data.jsonl            # 5,000 GSM8K train examples
+│   ├── physics_data.jsonl         # 5,000 CAMEL-AI Physics train examples
+│   ├── general_data.jsonl         # 5,000 filtered Stanford Alpaca train examples
+│   └── Test_Datasets/             # 100-item held-out test sets + 300-item classifier test set
+├── Training/
+│   ├── train_classifier.py        # QLoRA fine-tuning for Qwen3-4B classifier -> GGUF
+│   ├── train_math.py              # QLoRA fine-tuning for Qwen3-8B Math expert -> GGUF
+│   ├── train_math_lora.py         # QLoRA fine-tuning saving standalone PEFT LoRA (167 MB)
+│   └── train_physics.py           # QLoRA fine-tuning for Qwen3-8B Physics expert -> GGUF
+├── SetUP/
+│   ├── setup_env.sh               # Environment setup helper
+│   └── patch_torchao.py           # Compatibility patch for torchao / Unsloth
+└── requirements.txt
 ```
 
 ## Setup
 
-1. **Install Dependencies**
-   It is recommended to use a virtual environment.
+1. **Install dependencies** (recommended inside a Python virtual environment with CUDA):
 
    ```bash
    pip install -r requirements.txt
    ```
 
-2. **Prepare Data**
-   Ensure your datasets are in the `Datasets/` directory. The scripts expect `.jsonl` files with the specific `messages` format (User/Assistant roles).
+   See `SetUP/setup_env.sh` and `SetUP/patch_torchao.py` if you run into Unsloth / `torchao` environment compatibility issues.
 
-## Training
+2. **Prepare datasets** (optional — preprocessed JSONL files are already included under `Datasets/`):
 
-### 1. Train the Classifier Agent
+   ```bash
+   python Datasets/get_datasets.py
+   python Datasets/get_datasets_classifier.py
+   ```
 
-The classifier is responsible for routing user queries to the correct domain (MATH, PHYSICS, or GENERAL).
+## Training & Export
 
-```bash
-python Training/train_classifier.py
-```
+All scripts use 4-bit QLoRA (`r = 16`, `lora_alpha = 16`, dropout `0`, AdamW 8-bit, lr `2e-4`, 1 epoch, effective batch size `32` with sequence packing). Note: check `CUDA_VISIBLE_DEVICES` at the top of each script before running on your GPU setup.
 
-- **Base Model**: Qwen/Qwen3-4B-Instruct
-- **Output**: Classifies input as `MATH`, `PHYSICS`, or `GENERAL`.
+1. **Classifier (`Qwen/Qwen3-4B-Instruct-2507`, `max_seq_length = 2048`):**
 
-### 2. Train the Math Expert
+   ```bash
+   python Training/train_classifier.py
+   ```
 
-Specialized in solving mathematics problems.
+   Exports a merged 4-bit `q4_k_m` GGUF checkpoint (`~2.4 GB`). Reached **100%** accuracy on Math and Physics (**94.33%** overall on the 300-question test set; 0 JSON parse errors).
 
-```bash
-python Training/train_math.py
-```
+2. **Math & Physics Specialists (`Qwen/Qwen3-8B`, `max_seq_length = 4096`):**
 
-- **Base Model**: Qwen/Qwen3-8B
-- **Features**: Trained on detailed step-by-step math solutions.
+   ```bash
+   python Training/train_math.py
+   python Training/train_physics.py
+   ```
 
-### 3. Train the Physics Expert
+   Exports merged `q4_k_m` GGUF checkpoints (`~4.7 GB` each).  
+   *Empirical takeaway:* Fine-tuning `Qwen3-8B` directly on short non-CoT targets eliminated runaway `<think>` truncations (`5% → 0%` in Math, `18% → 0%` in Physics), but erased `<think>` reasoning and dropped GSM8K exact match from **95% to 83%**. See `Distillation/` in [`multi-agent-system`](https://github.com/UofS-Jinhua/multi-agent-system) and the [Technical Report](https://github.com/UofS-Jinhua/multi-agent-system/blob/main/paper/Multi_agent_system.pdf) for our follow-up CoT rejection-sampling distillation pipeline.
 
-Specialized in solving physics problems.
+3. **Standalone LoRA Adapter Export (PEFT):**
 
-```bash
-python Training/train_physics.py
-```
+   ```bash
+   python Training/train_math_lora.py
+   ```
 
-- **Base Model**: Qwen/Qwen3-8B
+   Saves only the PEFT adapter (`LORA_MODEL/math_lora`, **167 MB** vs. **4.7 GB** for a full merged GGUF, `~28×` smaller) to support future modular/federated LoRA serving.
 
-## Model Export
+## License
 
-The training scripts automatically export the fine-tuned models to GGUF format (Quantized 4-bit) at the end of the training process.
-
-- Locations: `Training/GGUF_MODEL/` or `Training/*_model_gguf/` directories.
-
-## Configuration
-
-You can adjust training hyperparameters (Batch size, Learning rate, Max sequence length) directly in the configuration section at the top of each script:
-
-```python
-# --- Configuration ---
-MODEL_NAME = "Qwen/Qwen3-8B"
-MAX_SEQ_LENGTH = 4096
-DTYPE = None
-LOAD_IN_4BIT = True
-```
+The source code in this repository is licensed under the [MIT License](LICENSE).
+Bundled and derived datasets remain subject to their respective upstream licenses:
+- `openai/gsm8k` (Math): MIT License
+- `camel-ai/physics` (Physics): CC BY-NC 4.0
+- `tatsu-lab/alpaca` (General): CC BY-NC 4.0
